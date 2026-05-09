@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVP.coaching — IA Coach Esport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00f5ff;
+    --magenta: #ff0080;
+    --gold: #ffd700;
+    --dark: #020408;
+    --dark2: #060d14;
+    --dark3: #0a1420;
+    --panel: rgba(0,245,255,0.04);
+    --border: rgba(0,245,255,0.15);
+    --border-hot: rgba(0,245,255,0.5);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--dark);
+    color: #c8dde8;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  .cursor-dot {
+    width: 6px; height: 6px;
+    background: var(--cyan);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.08s ease;
+    box-shadow: 0 0 10px var(--cyan);
+  }
+  .cursor-ring {
+    width: 32px; height: 32px;
+    border: 1px solid rgba(0,245,255,0.5);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.18s ease, width 0.2s, height 0.2s;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .grid-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,245,255,0.06) 0%, transparent 70%);
+  }
+
+  /* ── SCANLINES ── */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.12) 2px,
+      rgba(0,0,0,0.12) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 0 5%;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(2,4,8,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    color: #fff;
+    text-decoration: none;
+  }
+  .logo span { color: var(--cyan); }
+
+  .nav-links {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7fa8c0;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+
+  .nav-cta {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    background: transparent;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    text-decoration: none;
+    position: relative;
+    overflow: hidden;
+    transition: color 0.2s;
+  }
+  .nav-cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--cyan);
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: -1;
+  }
+  .nav-cta:hover::before { transform: translateX(0); }
+  .nav-cta:hover { color: var(--dark); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 120px 5% 80px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    border: 1px solid rgba(0,245,255,0.3);
+    padding: 6px 18px;
+    margin-bottom: 2rem;
+    background: rgba(0,245,255,0.05);
+    animation: fadeSlideDown 0.8s ease both;
+  }
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--cyan);
+    animation: blink 1.5s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+    color: #fff;
+    margin-bottom: 1rem;
+    animation: fadeSlideDown 0.9s 0.1s ease both;
+  }
+
+  .hero-title .accent { color: var(--cyan); }
+  .hero-title .sub-word {
+    display: block;
+    font-size: clamp(1.2rem, 3vw, 2rem);
+    font-weight: 400;
+    letter-spacing: 0.35em;
+    color: #4a7a94;
+    margin-top: 0.4rem;
+  }
+
+  .hero-title .glitch {
+    position: relative;
+    display: inline-block;
+  }
+  .hero-title .glitch::before,
+  .hero-title .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hero-title .glitch::before {
+    color: var(--magenta);
+    animation: glitch1 4s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+  }
+  .hero-title .glitch::after {
+    color: var(--cyan);
+    animation: glitch2 4s infinite;
+    clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+  }
+
+  @keyframes glitch1 {
+    0%, 90%, 100% { transform: translate(0); opacity: 0; }
+    92% { transform: translate(-3px, 1px); opacity: 0.8; }
+    94% { transform: translate(3px, -1px); opacity: 0.8; }
+    96% { transform: translate(-2px, 0); opacity: 0.8; }
+    98% { transform: translate(0); opacity: 0; }
+  }
+  @keyframes glitch2 {
+    0%, 90%, 100% { transform: translate(0); opacity: 0; }
+    93% { transform: translate(3px, 2px); opacity: 0.7; }
+    95% { transform: translate(-2px, -1px); opacity: 0.7; }
+    97% { transform: translate(2px, 0); opacity: 0.7; }
+    99% { transform: translate(0); opacity: 0; }
+  }
+
+  .hero-desc {
+    max-width: 640px;
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: #7fa8c0;
+    margin: 1.8rem auto 2.8rem;
+    line-height: 1.7;
+    animation: fadeSlideDown 1s 0.2s ease both;
+  }
+  .hero-desc strong { color: #c8dde8; font-weight: 600; }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeSlideDown 1s 0.3s ease both;
+  }
+
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 16px 40px;
+    background: var(--cyan);
+    color: var(--dark);
+    border: none;
+    text-decoration: none;
+    position: relative;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(0,245,255,0.4);
+  }
+
+  .btn-secondary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 15px 32px;
+    background: transparent;
+    color: #7fa8c0;
+    border: 1px solid rgba(100,160,190,0.3);
+    text-decoration: none;
+    transition: color 0.2s, border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .btn-secondary:hover {
+    color: #fff;
+    border-color: rgba(255,255,255,0.4);
+    transform: translateY(-2px);
+  }
+
+  /* ── HERO STATS BAR ── */
+  .hero-stats {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    background: rgba(2,4,8,0.7);
+    backdrop-filter: blur(10px);
+  }
+  .hero-stat {
+    flex: 1;
+    max-width: 220px;
+    padding: 20px 24px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+  .hero-stat:last-child { border-right: none; }
+  .hero-stat-number {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--cyan);
+    display: block;
+    line-height: 1;
+  }
+  .hero-stat-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4a6a7a;
+    display: block;
+    margin-top: 4px;
+  }
+
+  /* ── SECTION BASE ── */
+  section {
+    position: relative;
+    z-index: 2;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+  .section-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    display: block;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    color: #fff;
+    line-height: 1.1;
+  }
+  .section-title .dim { color: #3a5a6a; }
+
+  .section-sub {
+    font-size: 1.05rem;
+    color: #5a8a9a;
+    max-width: 520px;
+    margin: 1rem auto 0;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .how-section { padding: 120px 5%; }
+
+  .pipeline {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .pipeline-step {
+    flex: 1;
+    position: relative;
+    padding: 2.5rem 2rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-right: none;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .pipeline-step:last-child { border-right: 1px solid var(--border); }
+  .pipeline-step:hover {
+    background: rgba(0,245,255,0.07);
+    border-color: rgba(0,245,255,0.35);
+  }
+
+  .step-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--cyan);
+    margin-bottom: 1.2rem;
+    display: block;
+  }
+  .step-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(0,245,255,0.4));
+  }
+  .step-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 0.6rem;
+    letter-spacing: 0.03em;
+  }
+  .step-desc {
+    font-size: 0.9rem;
+    color: #5a8a9a;
+    line-height: 1.5;
+  }
+
+  .pipeline-arrow {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    color: var(--cyan);
+    font-size: 1.2rem;
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    background: var(--dark2);
+    padding: 4px;
+  }
+
+  /* ── FEATURES ── */
+  .features-section { padding: 80px 5% 120px; }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    max-width: 1100px;
+    margin: 0 auto;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .feature-card {
+    background: var(--dark2);
+    padding: 2.5rem 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .feature-card:hover { background: var(--dark3); }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-number {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    color: rgba(0,245,255,0.35);
+    display: block;
+    margin-bottom: 1.5rem;
+  }
+  .feature-icon-wrap {
+    width: 48px; height: 48px;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 1.4rem;
+    background: rgba(0,245,255,0.05);
+    position: relative;
+  }
+  .feature-icon-wrap::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 8px; height: 8px;
+    background: var(--cyan);
+  }
+  .feature-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 0.7rem;
+    letter-spacing: 0.04em;
+  }
+  .feature-desc {
+    font-size: 0.92rem;
+    color: #4a7a8a;
+    line-height: 1.55;
+  }
+  .feature-tag {
+    display: inline-block;
+    margin-top: 1.2rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    color: var(--cyan);
+    background: rgba(0,245,255,0.07);
+    border: 1px solid rgba(0,245,255,0.2);
+    padding: 3px 10px;
+  }
+
+  /* ── REPLAY DEMO VISUAL ── */
+  .demo-section {
+    padding: 80px 5% 120px;
+    background: linear-gradient(180deg, var(--dark) 0%, var(--dark2) 50%, var(--dark) 100%);
+  }
+
+  .demo-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .demo-screen {
+    background: var(--dark);
+    padding: 0;
+    aspect-ratio: 16/9;
+    position: relative;
+    overflow: hidden;
+  }
+  .demo-hud-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 36px;
+    background: rgba(0,0,0,0.7);
+    border-bottom: 1px solid rgba(0,245,255,0.1);
+    display: flex; align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .hud-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .hud-dot.red { background: #ff3a3a; }
+  .hud-dot.yellow { background: #ffd700; }
+  .hud-dot.green { background: #00ff88; }
+  .hud-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(0,245,255,0.5);
+    letter-spacing: 0.1em;
+    margin-left: 6px;
+  }
+
+  .demo-map {
+    position: absolute;
+    inset: 36px 0 0 0;
+    background: #050f18;
+  }
+
+  /* Fake map grid */
+  .map-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  /* Map zones */
+  .map-zone {
+    position: absolute;
+    border: 1px solid rgba(0,245,255,0.12);
+  }
+  .zone-a { top: 10%; left: 8%; width: 30%; height: 35%; background: rgba(0,245,255,0.03); }
+  .zone-b { top: 55%; left: 35%; width: 30%; height: 35%; background: rgba(255,0,128,0.03); }
+  .zone-c { top: 10%; left: 62%; width: 30%; height: 35%; background: rgba(0,245,255,0.03); }
+
+  /* Player dots on map */
+  .map-player {
+    position: absolute;
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,245,255,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(0,245,255,0); }
+  }
+  .map-player.ally { width: 8px; height: 8px; background: var(--cyan); }
+  .map-player.enemy { width: 8px; height: 8px; background: var(--magenta); animation-name: pulse-dot-red; }
+
+  @keyframes pulse-dot-red {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,0,128,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(255,0,128,0); }
+  }
+
+  /* AI overlay on map */
+  .map-ai-arrow {
+    position: absolute;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.5rem;
+    color: rgba(255,215,0,0.7);
+    letter-spacing: 0.08em;
+    border: 1px dashed rgba(255,215,0,0.25);
+    padding: 2px 4px;
+    background: rgba(255,215,0,0.05);
+  }
+
+  .demo-panel {
+    background: var(--dark2);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .demo-panel-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .analysis-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .analysis-severity {
+    width: 3px;
+    min-height: 40px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .sev-critical { background: var(--magenta); box-shadow: 0 0 8px rgba(255,0,128,0.5); }
+  .sev-warning { background: var(--gold); box-shadow: 0 0 8px rgba(255,215,0,0.3); }
+  .sev-info { background: var(--cyan); box-shadow: 0 0 8px rgba(0,245,255,0.3); }
+
+  .analysis-content {}
+  .analysis-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(0,245,255,0.5);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .analysis-text {
+    font-size: 0.82rem;
+    color: #8ab8cc;
+    line-height: 1.4;
+  }
+
+  .score-bar-wrap {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .score-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(0,245,255,0.4);
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .score-bar-label span:last-child { color: var(--cyan); }
+  .score-bar-track {
+    height: 4px;
+    background: rgba(0,245,255,0.08);
+    position: relative;
+    overflow: visible;
+  }
+  .score-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, rgba(0,245,255,0.4), var(--cyan));
+    position: relative;
+    animation: barGrow 2s 0.5s ease both;
+  }
+  @keyframes barGrow {
+    from { width: 0 !important; }
+  }
+  .score-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: -3px;
+    width: 2px; height: 10px;
+    background: #fff;
+    box-shadow: 0 0 6px #fff;
+  }
+
+  /* ── GAMES SECTION ── */
+  .games-section { padding: 80px 5%; }
+
+  .games-list {
+    display: flex;
+    gap: 1px;
+    max-width: 1000px;
+    margin: 0 auto;
+    background: var(--border);
+    flex-wrap: wrap;
+  }
+
+  .game-tile {
+    flex: 1;
+    min-width: 140px;
+    background: var(--dark2);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+    transition: background 0.25s;
+  }
+  .game-tile:hover { background: var(--dark3); }
+  .game-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(0,245,255,0.04));
+    pointer-events: none;
+  }
+  .game-emoji { font-size: 2.4rem; display: block; margin-bottom: 0.8rem; }
+  .game-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #8ab8cc;
+    letter-spacing: 0.08em;
+    display: block;
+  }
+  .game-status {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+    padding: 2px 8px;
+    background: rgba(0,245,255,0.07);
+    color: rgba(0,245,255,0.5);
+    border: 1px solid rgba(0,245,255,0.15);
+  }
+
+  /* ── PRICING ── */
+  .pricing-section { padding: 80px 5% 120px; }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    max-width: 1000px;
+    margin: 0 auto;
+    background: var(--border);
+  }
+
+  .pricing-card {
+    background: var(--dark2);
+    padding: 2.5rem 2rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    transition: background 0.3s;
+  }
+  .pricing-card.featured {
+    background: var(--dark3);
+  }
+  .pricing-card.featured::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--cyan);
+    box-shadow: 0 0 20px rgba(0,245,255,0.6);
+  }
+
+  .pricing-featured-badge {
+    position: absolute;
+    top: -1px; right: 1.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: var(--cyan);
+    color: var(--dark);
+    padding: 4px 12px;
+    font-weight: 700;
+  }
+
+  .pricing-tier {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 1.2rem;
+  }
+  .pricing-price {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 2.8rem;
+    color: #fff;
+    line-height: 1;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+  .pricing-price sup { font-size: 1.2rem; vertical-align: top; margin-top: 0.4rem; color: #4a7a8a; }
+  .pricing-price span { font-size: 1rem; color: #4a7a8a; font-weight: 400; }
+  .pricing-billing {
+    font-size: 0.8rem;
+    color: #4a6a7a;
+    margin-bottom: 2rem;
+    display: block;
+  }
+
+  .pricing-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .pricing-features {
+    list-style: none;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-bottom: 2rem;
+  }
+  .pricing-features li {
+    display: flex;
+    gap: 10px;
+    font-size: 0.88rem;
+    color: #6a9aaa;
+    align-items: flex-start;
+  }
+  .pricing-features li::before {
+    content: '▸';
+    color: var(--cyan);
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    margin-top: 3px;
+  }
+  .pricing-features li.dim::before { color: #3a5a6a; }
+  .pricing-features li.dim { color: #3a5a6a; }
+
+  .pricing-btn {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    text-align: center;
+    text-decoration: none;
+    display: block;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+  }
+  .pricing-btn.outline {
+    background: transparent;
+    color: #4a7a8a;
+    border: 1px solid var(--border);
+  }
+  .pricing-btn.outline:hover {
+    color: var(--cyan);
+    border-color: var(--cyan);
+  }
+  .pricing-btn.solid {
+    background: var(--cyan);
+    color: var(--dark);
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  .pricing-btn.solid:hover {
+    box-shadow: 0 0 25px rgba(0,245,255,0.35);
+    transform: translateY(-1px);
+  }
+
+  /* ── TESTIMONIALS ── */
+  .testimonials-section { padding: 80px 5%; }
+
+  .testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    max-width: 1100px;
+    margin: 0 auto;
+    background: var(--border);
+  }
+
+  .testimonial {
+    background: var(--dark2);
+    padding: 2rem;
+    position: relative;
+  }
+  .testimonial::before {
+    content: '"';
+    position: absolute;
+    top: 1rem; right: 1.5rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 4rem;
+    color: rgba(0,245,255,0.06);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .testimonial-rank {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+  .testimonial-text {
+    font-size: 0.92rem;
+    color: #7a9aaa;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+    font-style: italic;
+  }
+  .testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .testimonial-avatar {
+    width: 36px; height: 36px;
+    background: rgba(0,245,255,0.1);
+    border: 1px solid rgba(0,245,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--cyan);
+    flex-shrink: 0;
+  }
+  .testimonial-name {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #c8dde8;
+  }
+  .testimonial-game {
+    font-size: 0.75rem;
+    color: #4a6a7a;
+  }
+
+  /* ── CTA SECTION ── */
+  .cta-section {
+    padding: 120px 5%;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 80% at 50% 50%, rgba(0,245,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta-corner {
+    position: absolute;
+    width: 80px; height: 80px;
+    border-color: rgba(0,245,255,0.2);
+    border-style: solid;
+  }
+  .cta-corner.tl { top: 3rem; left: 5%; border-width: 2px 0 0 2px; }
+  .cta-corner.tr { top: 3rem; right: 5%; border-width: 2px 2px 0 0; }
+  .cta-corner.bl { bottom: 3rem; left: 5%; border-width: 0 0 2px 2px; }
+  .cta-corner.br { bottom: 3rem; right: 5%; border-width: 0 2px 2px 0; }
+
+  .cta-pre {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    display: block;
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+  .cta-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(2rem, 5vw, 4rem);
+    color: #fff;
+    line-height: 1.05;
+    margin-bottom: 1.5rem;
+  }
+  .cta-sub {
+    font-size: 1.1rem;
+    color: #5a8a9a;
+    max-width: 480px;
+    margin: 0 auto 3rem;
+  }
+  .cta-input-row {
+    display: flex;
+    gap: 0;
+    max-width: 500px;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+  }
+  .cta-input {
+    flex: 1;
+    background: rgba(0,245,255,0.03);
+    border: none;
+    outline: none;
+    padding: 16px 20px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    color: #c8dde8;
+  }
+  .cta-input::placeholder { color: #3a5a6a; }
+  .cta-submit {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0 28px;
+    background: var(--cyan);
+    color: var(--dark);
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: box-shadow 0.2s;
+  }
+  .cta-submit:hover {
+    box-shadow: 0 0 20px rgba(0,245,255,0.4);
+  }
+
+  .cta-note {
+    margin-top: 1rem;
+    font-size: 0.78rem;
+    color: #3a5a6a;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 2;
+    border-top: 1px solid var(--border);
+    padding: 40px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(2,4,8,0.9);
+  }
+
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1rem;
+    color: #fff;
+  }
+  .footer-logo span { color: var(--cyan); }
+
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+  .footer-links a {
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: #3a5a6a;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--cyan); }
+
+  .footer-copy {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: #2a3a44;
+    letter-spacing: 0.12em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeSlideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── TICKER ── */
+  .ticker-wrap {
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,245,255,0.02);
+    padding: 10px 0;
+  }
+  .ticker {
+    display: flex;
+    gap: 4rem;
+    width: max-content;
+    animation: ticker 20s linear infinite;
+    white-space: nowrap;
+  }
+  .ticker-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: rgba(0,245,255,0.35);
+    text-transform: uppercase;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  .ticker-item::before {
+    content: '//';
+    color: rgba(0,245,255,0.15);
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ── CANVAS PARTICLES ── */
+  #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.25); border-radius: 2px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .features-grid { grid-template-columns: repeat(2, 1fr); }
+    .pipeline { flex-direction: column; }
+    .pipeline-step { border-right: 1px solid var(--border); border-bottom: none; }
+    .pipeline-step:last-child { border-bottom: 1px solid var(--border); }
+    .demo-container { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    footer { flex-direction: column; gap: 1.5rem; text-align: center; }
+    .footer-links { flex-wrap: wrap; justify-content: center; }
+  }
+  @media (max-width: 600px) {
+    .features-grid { grid-template-columns: 1fr; }
+    .hero-stats { flex-wrap: wrap; }
+    .games-list { flex-direction: column; }
+  }
+</style>
+
+  /* ── AUTH MODAL ── */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:500; align-items:center; justify-content:center; backdrop-filter:blur(6px); }
+  .modal-overlay.open { display:flex; }
+  .modal-box { background:var(--dark2); border:1px solid var(--border); padding:2.5rem; width:100%; max-width:400px; position:relative; }
+  .modal-title { font-family:'Orbitron',monospace; font-size:1rem; font-weight:700; color:#fff; margin-bottom:0.4rem; }
+  .modal-sub { font-size:0.82rem; color:#4a7a8a; margin-bottom:1.8rem; }
+  .modal-close { position:absolute; top:1rem; right:1rem; background:none; border:none; color:#4a7a8a; font-size:1.4rem; cursor:pointer; line-height:1; }
+  .modal-close:hover { color:#fff; }
+  .modal-tabs { display:flex; margin-bottom:1.8rem; border-bottom:1px solid var(--border); }
+  .modal-tab { font-family:'Orbitron',monospace; font-size:0.7rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:10px 20px; background:none; border:none; color:#4a7a8a; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color 0.2s; }
+  .modal-tab.active { color:var(--cyan); border-bottom-color:var(--cyan); }
+  .field { margin-bottom:1rem; }
+  .field label { display:block; font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase; color:#4a7a8a; margin-bottom:6px; font-family:'Share Tech Mono',monospace; }
+  .field input, .field select { width:100%; background:rgba(0,245,255,0.03); border:1px solid var(--border); outline:none; padding:11px 14px; font-family:'Rajdhani',sans-serif; font-size:0.95rem; color:#c8dde8; transition:border-color 0.2s; }
+  .field input:focus, .field select:focus { border-color:rgba(0,245,255,0.4); }
+  .field select option { background:var(--dark2); }
+  .form-msg { font-size:0.8rem; padding:8px 12px; margin-bottom:1rem; display:none; }
+  .form-msg.err { display:block; background:rgba(255,0,80,0.08); border:1px solid rgba(255,0,80,0.2); color:#ff6080; }
+  .form-msg.ok { display:block; background:rgba(0,245,255,0.06); border:1px solid rgba(0,245,255,0.2); color:var(--cyan); }
+  .btn-full { width:100%; font-family:'Orbitron',monospace; font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:14px; background:var(--cyan); color:var(--dark); border:none; cursor:pointer; margin-top:0.5rem; }
+  .btn-full:hover { opacity:0.85; }
+
+  /* ── DASHBOARD ── */
+  .dash-section { padding:80px 5% 120px; }
+  .dash-inner { max-width:900px; margin:0 auto; }
+  .dash-guest { text-align:center; padding:4rem 2rem; border:1px dashed rgba(0,245,255,0.1); }
+  .dash-guest p { color:#4a7a8a; margin-bottom:1.5rem; font-size:0.95rem; }
+  .dash-logged { display:none; }
+  .upload-zone { border:1px dashed rgba(0,245,255,0.2); padding:3rem 2rem; text-align:center; cursor:pointer; transition:background 0.2s,border-color 0.2s; margin-bottom:2rem; }
+  .upload-zone:hover,.upload-zone.dragover { background:rgba(0,245,255,0.03); border-color:rgba(0,245,255,0.4); }
+  .upload-icon { font-size:2.5rem; display:block; margin-bottom:1rem; opacity:0.5; }
+  .upload-label { font-family:'Orbitron',monospace; font-size:0.8rem; color:#4a7a8a; letter-spacing:0.08em; }
+  .upload-sub { font-size:0.75rem; color:#2a4a5a; margin-top:0.4rem; }
+  .dash-video-wrap { margin-bottom:1.5rem; display:none; }
+  .dash-video { width:100%; max-height:380px; background:#000; border:1px solid var(--border); display:block; }
+  .btn-analyze { font-family:'Orbitron',monospace; font-size:0.8rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:14px 32px; background:var(--cyan); color:var(--dark); border:none; cursor:pointer; display:none; clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%); transition:opacity 0.2s; }
+  .btn-analyze:hover { opacity:0.85; }
+  .btn-analyze:disabled { opacity:0.4; cursor:not-allowed; }
+  .analysis-progress { display:none; margin-top:1.5rem; }
+  .progress-label { font-family:'Share Tech Mono',monospace; font-size:0.65rem; letter-spacing:0.14em; color:var(--cyan); margin-bottom:8px; display:flex; justify-content:space-between; }
+  .progress-track { height:3px; background:rgba(0,245,255,0.08); }
+  .progress-fill { height:100%; background:var(--cyan); width:0%; transition:width 0.5s ease; box-shadow:0 0 10px rgba(0,245,255,0.4); }
+  .progress-status { font-size:0.8rem; color:#4a7a8a; margin-top:8px; }
+  /* ── ANALYSIS RESULTS ── */
+  .analysis-results { display:none; margin-top:2.5rem; }
+
+  .result-header {
+    font-family:'Share Tech Mono',monospace; font-size:0.63rem; letter-spacing:0.18em;
+    color:var(--cyan); padding-bottom:1rem; border-bottom:1px solid var(--border); margin-bottom:2rem;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .result-header-right { color:#2a4a5a; font-size:0.58rem; }
+
+  /* Score card */
+  .score-global {
+    display:grid; grid-template-columns:auto 1fr; gap:2rem;
+    margin-bottom:2rem; padding:2rem; background:var(--dark2);
+    border:1px solid var(--border); position:relative; overflow:hidden;
+  }
+  .score-global::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, var(--cyan), transparent);
+  }
+  .score-left { text-align:center; }
+  .score-big {
+    font-family:'Orbitron',monospace; font-size:4.5rem; font-weight:900;
+    color:var(--cyan); line-height:1; display:block;
+    text-shadow:0 0 30px rgba(0,245,255,0.3);
+  }
+  .score-label { font-family:'Share Tech Mono',monospace; font-size:0.58rem; letter-spacing:0.14em; color:#3a5a6a; display:block; margin-top:4px; }
+  .score-right { display:flex; flex-direction:column; gap:0.8rem; justify-content:center; }
+  .score-game { font-family:'Orbitron',monospace; font-size:0.85rem; font-weight:700; color:#fff; letter-spacing:0.06em; }
+  .score-resume { font-size:0.88rem; color:#5a8a9a; line-height:1.6; }
+  .score-badges { display:flex; flex-direction:column; gap:0.5rem; margin-top:0.4rem; }
+  .score-badge { display:flex; gap:8px; align-items:flex-start; font-size:0.82rem; line-height:1.4; }
+  .score-badge-icon { flex-shrink:0; }
+  .score-badge-text { color:#7fa8c0; }
+
+  /* Modules */
+  .modules-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:1.5rem; }
+  .module-card { background:var(--dark2); padding:1.8rem; transition:background 0.2s; position:relative; }
+  .module-card:hover { background:var(--dark3); }
+  .module-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; }
+  .module-left {}
+  .module-num { font-family:'Share Tech Mono',monospace; font-size:0.55rem; letter-spacing:0.14em; color:#2a4a5a; display:block; margin-bottom:4px; }
+  .module-name { font-family:'Orbitron',monospace; font-size:0.78rem; font-weight:700; color:#fff; letter-spacing:0.04em; }
+  .module-right { text-align:right; }
+  .module-score { font-family:'Orbitron',monospace; font-size:1.8rem; font-weight:900; line-height:1; }
+  .module-niveau { font-family:'Share Tech Mono',monospace; font-size:0.55rem; letter-spacing:0.1em; display:block; margin-top:2px; }
+  .score-high { color:#00ff88; }
+  .score-mid { color:var(--cyan); }
+  .score-low { color:var(--gold); }
+  .score-bad { color:#ff4060; }
+  .module-bar-track { height:2px; background:rgba(255,255,255,0.05); margin-bottom:1.2rem; border-radius:1px; }
+  .module-bar-fill { height:100%; border-radius:1px; transition:width 1s ease; }
+  .module-points { display:flex; flex-direction:column; gap:0.6rem; }
+  .module-point { display:flex; gap:10px; align-items:flex-start; }
+  .point-pill {
+    font-family:'Share Tech Mono',monospace; font-size:0.5rem; letter-spacing:0.1em;
+    padding:2px 7px; border-radius:2px; flex-shrink:0; margin-top:2px; text-transform:uppercase;
+  }
+  .pill-critique { background:rgba(255,64,96,0.12); border:1px solid rgba(255,64,96,0.3); color:#ff4060; }
+  .pill-alerte { background:rgba(255,215,0,0.08); border:1px solid rgba(255,215,0,0.25); color:var(--gold); }
+  .pill-info { background:rgba(0,245,255,0.06); border:1px solid rgba(0,245,255,0.2); color:var(--cyan); }
+  .point-text { font-size:0.83rem; color:#5a8a9a; line-height:1.5; }
+
+  /* Plan */
+  .plan-box { background:var(--dark2); border:1px solid var(--border); padding:2rem; position:relative; }
+  .plan-box::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg, rgba(0,245,255,0.3), transparent); }
+  .plan-title { font-family:'Share Tech Mono',monospace; font-size:0.63rem; letter-spacing:0.18em; color:var(--cyan); margin-bottom:1.4rem; text-transform:uppercase; }
+  .plan-items { display:flex; flex-direction:column; gap:1rem; }
+  .plan-item { display:grid; grid-template-columns:32px 1fr; gap:12px; align-items:flex-start; }
+  .plan-num { font-family:'Orbitron',monospace; font-size:0.65rem; font-weight:700; color:rgba(0,245,255,0.3); padding-top:2px; }
+  .plan-text { font-size:0.88rem; color:#7fa8c0; line-height:1.55; }
+
+  /* Highlights row */
+  .highlights-row { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:1.5rem; }
+  .highlight-card { background:var(--dark2); padding:1.4rem; }
+  .highlight-label { font-family:'Share Tech Mono',monospace; font-size:0.58rem; letter-spacing:0.14em; margin-bottom:0.6rem; display:block; text-transform:uppercase; }
+  .hl-good { color:rgba(0,255,136,0.5); }
+  .hl-bad { color:rgba(255,64,96,0.5); }
+  .highlight-text { font-size:0.88rem; line-height:1.5; color:#7fa8c0; }
+  .toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(20px); background:var(--dark2); border:1px solid var(--border); color:var(--cyan); font-family:'Share Tech Mono',monospace; font-size:0.72rem; letter-spacing:0.12em; padding:10px 24px; z-index:9000; opacity:0; transition:all 0.3s ease; pointer-events:none; white-space:nowrap; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .nav-user { font-family:'Share Tech Mono',monospace; font-size:0.65rem; color:var(--cyan); display:none; }
+  .btn-logout { font-family:'Orbitron',monospace; font-size:0.65rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; padding:8px 16px; background:transparent; color:#4a7a8a; border:1px solid rgba(0,245,255,0.15); cursor:pointer; display:none; transition:color 0.2s; }
+  .btn-logout:hover { color:var(--cyan); }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal-box">
+    <button class="modal-close" id="modal-close">×</button>
+    <div class="modal-title">MVP.COACHING</div>
+    <div class="modal-sub">Accède à ton coach IA personnel</div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" data-tab="login">Connexion</button>
+      <button class="modal-tab" data-tab="register">Créer un compte</button>
+    </div>
+    <!-- LOGIN -->
+    <div id="form-login">
+      <div class="form-msg" id="login-msg"></div>
+      <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="ton@email.com"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="login-password" placeholder="••••••••"></div>
+      <button class="btn-full" id="btn-login">Se connecter</button>
+    </div>
+    <!-- REGISTER -->
+    <div id="form-register" style="display:none">
+      <div class="form-msg" id="register-msg"></div>
+      <div class="field"><label>Pseudo</label><input type="text" id="reg-pseudo" placeholder="ProPlayer99"></div>
+      <div class="field"><label>Email</label><input type="email" id="reg-email" placeholder="ton@email.com"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="reg-password" placeholder="••••••••"></div>
+      <div class="field"><label>Jeu principal</label>
+        <select id="reg-game">
+          <option value="Valorant">Valorant</option>
+          <option value="League of Legends">League of Legends</option>
+          <option value="CS2">CS2</option>
+          <option value="Overwatch 2">Overwatch 2</option>
+          <option value="Apex Legends">Apex Legends</option>
+        </select>
+      </div>
+      <button class="btn-full" id="btn-register">Créer mon compte</button>
+    </div>
+  </div>
+</div>
+
+<div class="cursor-dot" id="dot"></div>
+<div class="cursor-ring" id="ring"></div>
+<canvas id="particles"></canvas>
+<div class="grid-bg"></div>
+<div class="scanlines"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">MVP<span>.</span>COACHING</a>
+  <ul class="nav-links">
+    <li><a href="#dashboard">Mon Coach</a></li>
+    <li><a href="#how">Fonctionnement</a></li>
+    <li><a href="#features">Modules IA</a></li>
+    <li><a href="#pricing">Tarifs</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <span class="nav-user" id="nav-user"></span>
+    <button class="btn-logout" id="btn-logout">Déconnexion</button>
+    <a href="#" class="nav-cta" id="btn-open-login">Connexion</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">IA COACH ESPORT // NEXT GEN</div>
+  <h1 class="hero-title">
+    <span class="glitch" data-text="MVP">MVP</span><span class="accent">.</span><br>
+    <span class="glitch" data-text="COACHING">COACHING</span>
+    <span class="sub-word">YOUR PERSONAL AI COACH</span>
+  </h1>
+  <p class="hero-desc">
+    Ton <strong>coach IA</strong> analyse chaque seconde de tes rediffusions.<br>
+    Prise de décision, mécanique, placement, lecture de jeu —<br>
+    <strong>progresse plus vite que jamais</strong>.
+  </p>
+  <div class="hero-actions">
+    <a href="#cta" class="btn-primary">Commencer gratuitement</a>
+    <a href="#how" class="btn-secondary">Voir la démo</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="hero-stat-number">+47%</span>
+      <span class="hero-stat-label">Win Rate moyen</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-number">12K+</span>
+      <span class="hero-stat-label">Joueurs coachés</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-number">98ms</span>
+      <span class="hero-stat-label">Analyse en temps réel</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-number">6+</span>
+      <span class="hero-stat-label">Jeux supportés</span>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item">Analyse de rediffusion</span>
+    <span class="ticker-item">Prise de décision</span>
+    <span class="ticker-item">Mécanique & aim</span>
+    <span class="ticker-item">Positionnement sur la map</span>
+    <span class="ticker-item">Gestion des ressources</span>
+    <span class="ticker-item">Lecture des infos</span>
+    <span class="ticker-item">Timing & rotations</span>
+    <span class="ticker-item">Vision & control</span>
+    <span class="ticker-item">Communication équipe</span>
+    <span class="ticker-item">Analyse de statistiques</span>
+    <!-- duplicate for seamless loop -->
+    <span class="ticker-item">Analyse de rediffusion</span>
+    <span class="ticker-item">Prise de décision</span>
+    <span class="ticker-item">Mécanique & aim</span>
+    <span class="ticker-item">Positionnement sur la map</span>
+    <span class="ticker-item">Gestion des ressources</span>
+    <span class="ticker-item">Lecture des infos</span>
+    <span class="ticker-item">Timing & rotations</span>
+    <span class="ticker-item">Vision & control</span>
+    <span class="ticker-item">Communication équipe</span>
+    <span class="ticker-item">Analyse de statistiques</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="section-header reveal">
+    <span class="section-tag">// PROTOCOLE</span>
+    <h2 class="section-title">Comment ça <span class="dim">fonctionne</span></h2>
+    <p class="section-sub">De la rediffusion brute au plan d'entraînement personnalisé en 4 étapes.</p>
+  </div>
+
+  <div class="pipeline reveal">
+    <div class="pipeline-step">
+      <span class="step-num">01 / IMPORT</span>
+      <span class="step-icon">📥</span>
+      <div class="step-title">Upload ta Replay</div>
+      <p class="step-desc">Importe ta VOD ou connecte ton compte directement. Toutes plateformes supportées.</p>
+    </div>
+    <div class="pipeline-step">
+      <span class="step-num">02 / SCAN</span>
+      <span class="step-icon">🔍</span>
+      <div class="step-title">Analyse IA Complète</div>
+      <p class="step-desc">Notre modèle traite chaque frame : positions, actions, décisions, timings.</p>
+    </div>
+    <div class="pipeline-step">
+      <span class="step-num">03 / REPORT</span>
+      <span class="step-icon">📊</span>
+      <div class="step-title">Rapport de Performance</div>
+      <p class="step-desc">Rapport détaillé par domaine avec scores, erreurs identifiées et exemples clips.</p>
+    </div>
+    <div class="pipeline-step">
+      <span class="step-num">04 / GRIND</span>
+      <span class="step-icon">🎯</span>
+      <div class="step-title">Plan d'Entraînement</div>
+      <p class="step-desc">Exercices ciblés et objectifs hebdomadaires générés par l'IA pour ta progression.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO VISUAL -->
+<section class="demo-section" id="demo">
+  <div class="section-header reveal">
+    <span class="section-tag">// INTERFACE</span>
+    <h2 class="section-title">Replay <span class="dim">Analysis</span></h2>
+  </div>
+
+  <div class="demo-container reveal">
+    <!-- Map View -->
+    <div class="demo-screen">
+      <div class="demo-hud-top">
+        <span class="hud-dot red"></span>
+        <span class="hud-dot yellow"></span>
+        <span class="hud-dot green"></span>
+        <span class="hud-title">MAP_ANALYSIS // 00:14:37 // ROUND 12</span>
+      </div>
+      <div class="demo-map">
+        <div class="map-grid"></div>
+        <div class="map-zone zone-a"></div>
+        <div class="map-zone zone-b"></div>
+        <div class="map-zone zone-c"></div>
+        <!-- Allies -->
+        <div class="map-player ally" style="top:22%;left:18%"></div>
+        <div class="map-player ally" style="top:35%;left:12%"></div>
+        <div class="map-player ally" style="top:18%;left:65%"></div>
+        <!-- Enemies -->
+        <div class="map-player enemy" style="top:60%;left:52%"></div>
+        <div class="map-player enemy" style="top:75%;left:38%"></div>
+        <!-- AI annotations -->
+        <div class="map-ai-arrow" style="top:30%;left:6%">⚠ OVEREXTENDED</div>
+        <div class="map-ai-arrow" style="top:52%;left:44%">✦ ROTATE NOW</div>
+        <div class="map-ai-arrow" style="top:14%;left:58%">◈ HOLD ANGLE</div>
+      </div>
+    </div>
+
+    <!-- Analysis Panel -->
+    <div class="demo-panel">
+      <div class="demo-panel-title">// AI_COACHING_REPORT</div>
+
+      <div class="analysis-item">
+        <div class="analysis-severity sev-critical"></div>
+        <div class="analysis-content">
+          <span class="analysis-label">CRITIQUE — PRISE DE DÉCISION</span>
+          <div class="analysis-text">Rotation trop tardive vers B. Tu avais 4.2 sec pour anticiper la pression — tu as agi à 1.1 sec.</div>
+        </div>
+      </div>
+
+      <div class="analysis-item">
+        <div class="analysis-severity sev-warning"></div>
+        <div class="analysis-content">
+          <span class="analysis-label">ALERTE — PLACEMENT</span>
+          <div class="analysis-text">Position exposée à 2 angles simultanés. Le pro-call ici est de couvrir l'entrée A longue.</div>
+        </div>
+      </div>
+
+      <div class="analysis-item">
+        <div class="analysis-severity sev-info"></div>
+        <div class="analysis-content">
+          <span class="analysis-label">INFO — LECTURE DE JEU</span>
+          <div class="analysis-text">Bonne lecture du défenseur en mid. Flash proactive bien executée.</div>
+        </div>
+      </div>
+
+      <div class="analysis-item">
+        <div class="analysis-severity sev-warning"></div>
+        <div class="analysis-content">
+          <span class="analysis-label">ALERTE — GESTION D'INFO</span>
+          <div class="analysis-text">3 kills ennemis non communiqués à l'équipe. Information perdue = round perdu.</div>
+        </div>
+      </div>
+
+      <div class="score-bar-wrap">
+        <div class="score-bar-label">
+          <span>SCORE GLOBAL — CE ROUND</span>
+          <span>62 / 100</span>
+        </div>
+        <div class="score-bar-track">
+          <div class="score-bar-fill" style="width:62%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+  <div class="section-header reveal">
+    <span class="section-tag">// MODULES IA</span>
+    <h2 class="section-title">Ce que l'IA <span class="dim">analyse</span></h2>
+    <p class="section-sub">6 modules spécialisés couvrant tous les aspects du jeu compétitif.</p>
+  </div>
+
+  <div class="features-grid reveal">
+    <div class="feature-card">
+      <span class="feature-number">MODULE // 01</span>
+      <div class="feature-icon-wrap">🧠</div>
+      <div class="feature-title">Prise de Décision</div>
+      <p class="feature-desc">Chaque décision est scorée et comparée aux meilleurs joueurs de ton rang. L'IA identifie les patterns de mauvais choix répétés.</p>
+      <span class="feature-tag">DECISION_TREE_AI</span>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-number">MODULE // 02</span>
+      <div class="feature-icon-wrap">🎮</div>
+      <div class="feature-title">Mécanique & Aim</div>
+      <p class="feature-desc">Analyse frame-par-frame de ta précision, timing, mouvements et exécution technique. Comparaison avec les benchmarks du rang cible.</p>
+      <span class="feature-tag">MECHANIC_SCAN</span>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-number">MODULE // 03</span>
+      <div class="feature-icon-wrap">📊</div>
+      <div class="feature-title">Statistiques Avancées</div>
+      <p class="feature-desc">Tendances sur 50+ parties. Win rate par agent/hero, performance selon les maps, KDA selon le rôle. Tableaux de bord dynamiques.</p>
+      <span class="feature-tag">STAT_ANALYSIS</span>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-number">MODULE // 04</span>
+      <div class="feature-icon-wrap">🗺️</div>
+      <div class="feature-title">Positionnement Map</div>
+      <p class="feature-desc">Heatmaps de tes positions, angles pris, contrôle du territoire, rotations. Visualisation claire de tes zones de confort et d'évitement.</p>
+      <span class="feature-tag">SPATIAL_ANALYSIS</span>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-number">MODULE // 05</span>
+      <div class="feature-icon-wrap">👁️</div>
+      <div class="feature-title">Lecture de l'Environnement</div>
+      <p class="feature-desc">L'IA mesure ta capacité à lire les signaux : son, mini-map, pings alliés, comportement ennemi. Information non utilisée = opportunité perdue.</p>
+      <span class="feature-tag">INFO_AWARENESS</span>
+    </div>
+
+    <div class="feature-card">
+      <span class="feature-number">MODULE // 06</span>
+      <div class="feature-icon-wrap">📈</div>
+      <div class="feature-title">Plan de Progression</div>
+      <p class="feature-desc">Roadmap personnalisée semaine par semaine. Exercices ciblés, drills mécaniques, focus mental. Ton parcours vers le rang supérieur.</p>
+      <span class="feature-tag">GROWTH_ENGINE</span>
+    </div>
+  </div>
+</section>
+
+<!-- SUPPORTED GAMES -->
+<section class="games-section" id="games">
+  <div class="section-header reveal">
+    <span class="section-tag">// JEUX SUPPORTÉS</span>
+    <h2 class="section-title">Ton <span class="dim">arsenal</span></h2>
+  </div>
+
+  <div class="games-list reveal">
+    <div class="game-tile">
+      <span class="game-emoji">🎯</span>
+      <span class="game-name">VALORANT</span>
+      <span class="game-status">LIVE</span>
+    </div>
+    <div class="game-tile">
+      <span class="game-emoji">⚔️</span>
+      <span class="game-name">LEAGUE OF LEGENDS</span>
+      <span class="game-status">LIVE</span>
+    </div>
+    <div class="game-tile">
+      <span class="game-emoji">💥</span>
+      <span class="game-name">CS2</span>
+      <span class="game-status">LIVE</span>
+    </div>
+    <div class="game-tile">
+      <span class="game-emoji">🌀</span>
+      <span class="game-name">OVERWATCH 2</span>
+      <span class="game-status">LIVE</span>
+    </div>
+    <div class="game-tile">
+      <span class="game-emoji">🏆</span>
+      <span class="game-name">APEX LEGENDS</span>
+      <span class="game-status">BETA</span>
+    </div>
+    <div class="game-tile">
+      <span class="game-emoji">🔥</span>
+      <span class="game-name">FORTNITE</span>
+      <span class="game-status">BETA</span>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div class="section-header reveal">
+    <span class="section-tag">// ACCÈS</span>
+    <h2 class="section-title">Choisis ton <span class="dim">niveau</span></h2>
+    <p class="section-sub">Aucun engagement. Annulation à tout moment.</p>
+  </div>
+
+  <div class="pricing-grid reveal">
+    <!-- Free -->
+    <div class="pricing-card">
+      <span class="pricing-tier">// RECRUIT</span>
+      <span class="pricing-price"><sup>€</sup>0<span>/mois</span></span>
+      <span class="pricing-billing">Gratuit pour toujours</span>
+      <div class="pricing-divider"></div>
+      <ul class="pricing-features">
+        <li>3 analyses de replay / mois</li>
+        <li>Rapport basique (prise de décision)</li>
+        <li>Statistiques sur 10 parties</li>
+        <li class="dim">Heatmaps positionnement</li>
+        <li class="dim">Plan de progression IA</li>
+        <li class="dim">Comparaison pros</li>
+      </ul>
+      <a href="#cta" class="pricing-btn outline">Commencer</a>
+    </div>
+
+    <!-- Pro -->
+    <div class="pricing-card featured">
+      <div class="pricing-featured-badge">POPULAIRE</div>
+      <span class="pricing-tier">// DIAMOND</span>
+      <span class="pricing-price"><sup>€</sup>19<span>/mois</span></span>
+      <span class="pricing-billing">Facturation mensuelle · Sans engagement</span>
+      <div class="pricing-divider"></div>
+      <ul class="pricing-features">
+        <li>Analyses illimitées</li>
+        <li>Rapport complet — 6 modules IA</li>
+        <li>Statistiques illimitées + tendances</li>
+        <li>Heatmaps & positionnement avancé</li>
+        <li>Plan de progression hebdomadaire</li>
+        <li>Comparaison avec pros de ton rank</li>
+      </ul>
+      <a href="#cta" class="pricing-btn solid">Passer à Diamond</a>
+    </div>
+
+    <!-- Pro Team -->
+    <div class="pricing-card">
+      <span class="pricing-tier">// CHALLENGER</span>
+      <span class="pricing-price"><sup>€</sup>49<span>/mois</span></span>
+      <span class="pricing-billing">Pour les équipes · jusqu'à 5 joueurs</span>
+      <div class="pricing-divider"></div>
+      <ul class="pricing-features">
+        <li>Tout Diamond inclus</li>
+        <li>Analyses équipe — synergie & draft</li>
+        <li>Rapport stratégique de draft/comp</li>
+        <li>Coach IA dédié avec personnalité</li>
+        <li>Sessions VOD review en direct</li>
+        <li>API & intégrations (Discord, Twitch)</li>
+      </ul>
+      <a href="#cta" class="pricing-btn outline">Contacter l'équipe</a>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials-section">
+  <div class="section-header reveal">
+    <span class="section-tag">// RETOURS JOUEURS</span>
+    <h2 class="section-title">Ils ont <span class="dim">progressé</span></h2>
+  </div>
+
+  <div class="testimonials-grid reveal">
+    <div class="testimonial">
+      <span class="testimonial-rank">VALORANT // DIAMOND → IMMORTAL</span>
+      <p class="testimonial-text">« En 6 semaines de coaching IA, mon taux de victoire est passé de 51% à 64%. L'analyse de placement m'a complètement changé. Je voyais pas à quel point j'étais exposé. »</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar">KZ</div>
+        <div>
+          <div class="testimonial-name">Kenzin_pro</div>
+          <div class="testimonial-game">Duelliste — EU Server</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonial">
+      <span class="testimonial-rank">CS2 // GOLD NOVA → MG2</span>
+      <p class="testimonial-text">« Le module info-awareness m'a ouvert les yeux. Je n'écoutais pas les sons, j'ignorais la minimap. Le rapport était précis au millimètre, c'est bluffant. »</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar">SL</div>
+        <div>
+          <div class="testimonial-name">SkyLane</div>
+          <div class="testimonial-game">Entry Fragger — FR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonial">
+      <span class="testimonial-rank">LOL // GOLD → PLATINE</span>
+      <p class="testimonial-text">« L'analyse de prise de décision est incroyable. L'IA a détecté que je gank toujours par la même side avant 10 min — les ennemis l'anticipaient. Fixed en 2 semaines. »</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar">NX</div>
+        <div>
+          <div class="testimonial-name">Nexarix</div>
+          <div class="testimonial-game">Jungler — EUW</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- DASHBOARD -->
+<section class="dash-section" id="dashboard">
+  <div class="dash-inner">
+    <div style="margin-bottom:3rem;">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--cyan);display:block;margin-bottom:1rem;">// MON COACH IA</span>
+      <h2 style="font-family:'Orbitron',monospace;font-weight:700;font-size:clamp(1.6rem,3vw,2.4rem);color:#fff;">Analyse ta <span style="color:#3a5a6a">replay</span></h2>
+    </div>
+
+    <!-- Guest -->
+    <div class="dash-guest" id="dash-guest">
+      <p>Connecte-toi pour uploader une replay et recevoir ton rapport de coaching IA.</p>
+      <button class="btn-primary" id="dash-login-btn">Se connecter</button>
+    </div>
+
+    <!-- Logged in -->
+    <div class="dash-logged" id="dash-logged">
+      <!-- Upload -->
+      <div class="upload-zone" id="upload-zone" tabindex="0">
+        <span class="upload-icon">📥</span>
+        <div class="upload-label">Clique ou glisse ta replay ici</div>
+        <div class="upload-sub">MP4, WebM, MOV, MKV — max 2 Go</div>
+      </div>
+      <input type="file" id="file-input" accept="video/*" style="display:none">
+
+      <!-- Video player -->
+      <div class="dash-video-wrap" id="video-wrap">
+        <video class="dash-video" id="replay-video" controls></video>
+      </div>
+
+      <!-- Analyze button -->
+      <button class="btn-analyze" id="btn-analyze">⚡ Lancer l'analyse IA</button>
+
+      <!-- Progress -->
+      <div class="analysis-progress" id="analysis-progress">
+        <div class="progress-label">
+          <span>ANALYSE EN COURS</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-status" id="progress-status">Initialisation…</div>
+      </div>
+
+      <!-- Results -->
+      <div class="analysis-results" id="analysis-results">
+        <div class="result-header" id="result-header">// RAPPORT IA — MVP.COACHING</div>
+        <div class="score-global" id="score-global"></div>
+        <div class="modules-grid" id="modules-grid"></div>
+        <div class="plan-box" id="plan-box"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials-section">
+  <div class="section-header reveal">
+    <span class="section-tag">// RETOURS JOUEURS</span>
+    <h2 class="section-title">Ils ont <span class="dim">progressé</span></h2>
+  </div>
+
+  <div class="testimonials-grid reveal">
+    <div class="testimonial">
+      <span class="testimonial-rank">VALORANT // DIAMOND → IMMORTAL</span>
+      <p class="testimonial-text">« En 6 semaines de coaching IA, mon taux de victoire est passé de 51% à 64%. L'analyse de placement m'a complètement changé. Je voyais pas à quel point j'étais exposé. »</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar">KZ</div>
+        <div>
+          <div class="testimonial-name">Kenzin_pro</div>
+          <div class="testimonial-game">Duelliste — EU Server</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonial">
+      <span class="testimonial-rank">CS2 // GOLD NOVA → MG2</span>
+      <p class="testimonial-text">« Le module info-awareness m'a ouvert les yeux. Je n'écoutais pas les sons, j'ignorais la minimap. Le rapport était précis au millimètre, c'est bluffant. »</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar">SL</div>
+        <div>
+          <div class="testimonial-name">SkyLane</div>
+          <div class="testimonial-game">Entry Fragger — FR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonial">
+      <span class="testimonial-rank">LOL // GOLD → PLATINE</span>
+      <p class="testimonial-text">« L'analyse de prise de décision est incroyable. L'IA a détecté que je gank toujours par la même side avant 10 min — les ennemis l'anticipaient. Fixed en 2 semaines. »</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar">NX</div>
+        <div>
+          <div class="testimonial-name">Nexarix</div>
+          <div class="testimonial-game">Jungler — EUW</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="cta">
+  <div class="cta-corner tl"></div>
+  <div class="cta-corner tr"></div>
+  <div class="cta-corner bl"></div>
+  <div class="cta-corner br"></div>
+
+  <span class="cta-pre">// REJOINS LA BETA</span>
+  <h2 class="cta-title">Arrête de stagner.<br>Commence à <span style="color:var(--cyan)">dominer</span>.</h2>
+  <p class="cta-sub">Rejoins +12 000 joueurs qui utilisent l'IA pour franchir des rangs.</p>
+
+  <div class="cta-input-row">
+    <input type="email" class="cta-input" placeholder="ton@email.com">
+    <button class="cta-submit">Accès Gratuit</button>
+  </div>
+  <div class="cta-note">// Aucune CB requise — Accès immédiat — Annulation libre</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">MVP<span>.</span>COACHING</div>
+  <ul class="footer-links">
+    <li><a href="#">Confidentialité</a></li>
+    <li><a href="#">CGU</a></li>
+    <li><a href="#">Contact</a></li>
+    <li><a href="#">Discord</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 MVP.COACHING — ALL SYSTEMS ONLINE</div>
+</footer>
+<script>
+const API = 'https://mvp-coaching-server.onrender.com';
+
+// ── UTILS ──────────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function getSession() {
+  try { return JSON.parse(localStorage.getItem('mvp_session') || 'null'); } catch { return null; }
+}
+function setSession(s) {
+  if (s) localStorage.setItem('mvp_session', JSON.stringify(s));
+  else localStorage.removeItem('mvp_session');
+}
+function hash(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) - h) + str.charCodeAt(i) | 0;
+  return String(h);
+}
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem('mvp_users') || '[]'); } catch { return []; }
+}
+
+// ── AUTH UI ────────────────────────────────────────────────────
+function refreshUI() {
+  const s = getSession();
+  document.getElementById('nav-user').style.display = s ? 'block' : 'none';
+  document.getElementById('btn-logout').style.display = s ? 'block' : 'none';
+  document.getElementById('btn-open-login').style.display = s ? 'none' : 'block';
+  if (s) document.getElementById('nav-user').textContent = '// ' + s.pseudo;
+  document.getElementById('dash-guest').style.display = s ? 'none' : 'block';
+  document.getElementById('dash-logged').style.display = s ? 'block' : 'none';
+}
+
+// ── MODAL ──────────────────────────────────────────────────────
+function openModal(tab = 'login') {
+  document.getElementById('auth-modal').classList.add('open');
+  switchTab(tab);
+}
+function closeModal() {
+  document.getElementById('auth-modal').classList.remove('open');
+}
+function switchTab(tab) {
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('auth-modal').addEventListener('click', e => { if (e.target.id === 'auth-modal') closeModal(); });
+document.querySelectorAll('.modal-tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+document.getElementById('btn-open-login').addEventListener('click', e => { e.preventDefault(); openModal('login'); });
+document.getElementById('dash-login-btn').addEventListener('click', () => openModal('login'));
+
+// ── LOGIN ──────────────────────────────────────────────────────
+document.getElementById('btn-login').addEventListener('click', () => {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+  const msg = document.getElementById('login-msg');
+  msg.className = 'form-msg';
+  if (!email || !password) { msg.textContent = 'Remplis tous les champs.'; msg.className = 'form-msg err'; return; }
+  const users = getUsers();
+  const u = users.find(x => x.email === email && x.hash === hash(password));
+  if (!u) { msg.textContent = 'Email ou mot de passe incorrect.'; msg.className = 'form-msg err'; return; }
+  setSession({ email: u.email, pseudo: u.pseudo, game: u.game });
+  msg.textContent = 'Connecté !'; msg.className = 'form-msg ok';
+  toast('Bienvenue ' + u.pseudo + ' !');
+  setTimeout(() => { closeModal(); refreshUI(); }, 500);
+});
+
+// ── REGISTER ───────────────────────────────────────────────────
+document.getElementById('btn-register').addEventListener('click', () => {
+  const pseudo = document.getElementById('reg-pseudo').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const password = document.getElementById('reg-password').value;
+  const game = document.getElementById('reg-game').value;
+  const msg = document.getElementById('register-msg');
+  msg.className = 'form-msg';
+  if (!pseudo || !email || !password) { msg.textContent = 'Remplis tous les champs.'; msg.className = 'form-msg err'; return; }
+  const users = getUsers();
+  if (users.find(u => u.email === email)) { msg.textContent = 'Email déjà utilisé.'; msg.className = 'form-msg err'; return; }
+  users.push({ pseudo, email, hash: hash(password), game });
+  localStorage.setItem('mvp_users', JSON.stringify(users));
+  setSession({ email, pseudo, game });
+  msg.textContent = 'Compte créé !'; msg.className = 'form-msg ok';
+  toast('Bienvenue ' + pseudo + ' !');
+  setTimeout(() => { closeModal(); refreshUI(); }, 500);
+});
+
+// ── LOGOUT ─────────────────────────────────────────────────────
+document.getElementById('btn-logout').addEventListener('click', () => {
+  setSession(null); refreshUI(); toast('Déconnecté.');
+});
+
+// ── UPLOAD ─────────────────────────────────────────────────────
+let currentFile = null;
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('video/')) { toast('Fichier vidéo requis'); return; }
+  currentFile = file;
+  const video = document.getElementById('replay-video');
+  const wrap = document.getElementById('video-wrap');
+  const btn = document.getElementById('btn-analyze');
+  video.src = URL.createObjectURL(file);
+  wrap.style.display = 'block';
+  btn.style.display = 'inline-block';
+  document.getElementById('analysis-results').style.display = 'none';
+  document.getElementById('analysis-progress').style.display = 'none';
+  toast('Replay chargée — ' + file.name);
+}
+
+const zone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+zone.addEventListener('click', () => fileInput.click());
+zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value = ''; });
+['dragenter','dragover','dragleave','drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }));
+zone.addEventListener('dragenter', () => zone.classList.add('dragover'));
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => { zone.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+// ── ANALYSE ────────────────────────────────────────────────────
+document.getElementById('btn-analyze').addEventListener('click', async () => {
+  if (!currentFile) return;
+  const btn = document.getElementById('btn-analyze');
+  const progress = document.getElementById('analysis-progress');
+  const results = document.getElementById('analysis-results');
+  const fill = document.getElementById('progress-fill');
+  const pct = document.getElementById('progress-pct');
+  const status = document.getElementById('progress-status');
+
+  btn.disabled = true;
+  results.style.display = 'none';
+  progress.style.display = 'block';
+
+  const steps = [
+    { p: 20, msg: 'Envoi de la replay au serveur…' },
+    { p: 45, msg: 'Décodage & analyse des frames…' },
+    { p: 65, msg: 'Modules IA — décision & placement…' },
+    { p: 85, msg: 'Génération du rapport Claude…' },
+    { p: 100, msg: 'Finalisation…' }
+  ];
+
+  function setProgress(p, msg) {
+    fill.style.width = p + '%';
+    pct.textContent = p + '%';
+    if (msg) status.textContent = msg;
+  }
+
+  try {
+    setProgress(5, 'Préparation…');
+    const s = getSession();
+    const game = s ? s.game : 'Valorant';
+
+    const fd = new FormData();
+    fd.append('file', currentFile, currentFile.name);
+    fd.append('game', game);
+
+    setProgress(15, 'Envoi au serveur…');
+    const created = await fetch(API + '/v1/analyses', { method: 'POST', body: fd }).then(r => {
+      if (!r.ok) throw new Error('Erreur serveur');
+      return r.json();
+    });
+
+    const aid = created.id;
+    let stepIdx = 0;
+
+    // Poll le statut
+    while (true) {
+      await new Promise(r => setTimeout(r, 800));
+      const job = await fetch(API + '/v1/analyses/' + aid).then(r => r.json());
+
+      if (stepIdx < steps.length) {
+        const s = steps[stepIdx];
+        if (job.progress >= s.p) { setProgress(s.p, s.msg); stepIdx++; }
+        else setProgress(Math.max(job.progress, stepIdx > 0 ? steps[stepIdx-1].p : 5), s.msg);
+      }
+
+      if (job.status === 'completed' && job.report) {
+        setProgress(100, 'Analyse terminée !');
+        await new Promise(r => setTimeout(r, 500));
+        renderReport(job.report);
+        progress.style.display = 'none';
+        results.style.display = 'block';
+        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        toast('✓ Rapport généré par Claude !');
+        break;
+      }
+      if (job.status === 'failed') throw new Error(job.error || 'Analyse échouée');
+    }
+  } catch (err) {
+    toast('Erreur : ' + err.message);
+    progress.style.display = 'none';
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ── RENDER REPORT ──────────────────────────────────────────────
+function scoreColor(s) {
+  if (s >= 75) return 'score-high';
+  if (s >= 55) return 'score-mid';
+  if (s >= 40) return 'score-low';
+  return 'score-bad';
+}
+function barColor(s) {
+  if (s >= 75) return '#00ff88';
+  if (s >= 55) return 'var(--cyan)';
+  if (s >= 40) return 'var(--gold)';
+  return '#ff4060';
+}
+
+function renderReport(r) {
+  // ── Header
+  document.getElementById('result-header').innerHTML = `
+    <span>// RAPPORT IA — MVP.COACHING</span>
+    <span class="result-header-right">${r.jeu} · Score ${r.score_global}/100</span>`;
+
+  // ── Score global
+  const sc = scoreColor(r.score_global);
+  document.getElementById('score-global').innerHTML = `
+    <div class="score-left">
+      <span class="score-big ${sc}">${r.score_global}</span>
+      <span class="score-label">/ 100</span>
+    </div>
+    <div class="score-right">
+      <span class="score-game">${r.jeu} — Rapport de performance</span>
+      <span class="score-resume">${r.resume}</span>
+      <div class="score-badges">
+        <div class="score-badge">
+          <span class="score-badge-icon">⭐</span>
+          <span class="score-badge-text"><strong style="color:#c8dde8">Point fort —</strong> ${r.point_fort}</span>
+        </div>
+        <div class="score-badge">
+          <span class="score-badge-icon">⚡</span>
+          <span class="score-badge-text"><strong style="color:#ff8090">Priorité —</strong> ${r.priorite}</span>
+        </div>
+      </div>
+    </div>`;
+
+  // ── Highlights
+  const hlWrap = document.createElement('div');
+  hlWrap.className = 'highlights-row';
+  hlWrap.id = 'highlights-row';
+  hlWrap.innerHTML = `
+    <div class="highlight-card">
+      <span class="highlight-label hl-good">✦ Ce que tu fais bien</span>
+      <div class="highlight-text">${r.point_fort}</div>
+    </div>
+    <div class="highlight-card">
+      <span class="highlight-label hl-bad">⚡ Priorité absolue</span>
+      <div class="highlight-text">${r.priorite}</div>
+    </div>`;
+  const grid = document.getElementById('modules-grid');
+  grid.parentNode.insertBefore(hlWrap, grid);
+
+  // ── Modules
+  grid.innerHTML = (r.modules || []).map((m, i) => {
+    const c = scoreColor(m.score);
+    const bc = barColor(m.score);
+    return `
+    <div class="module-card">
+      <div class="module-top">
+        <div class="module-left">
+          <span class="module-num">MODULE 0${i+1}</span>
+          <span class="module-name">${m.label}</span>
+        </div>
+        <div class="module-right">
+          <span class="module-score ${c}">${m.score}</span>
+          <span class="module-niveau ${c}">${m.niveau || ''}</span>
+        </div>
+      </div>
+      <div class="module-bar-track">
+        <div class="module-bar-fill" style="width:0%;background:${bc}" data-width="${m.score}"></div>
+      </div>
+      <div class="module-points">
+        ${(m.points || []).map(p => `
+          <div class="module-point">
+            <span class="point-pill pill-${p.type}">${p.type}</span>
+            <span class="point-text">${p.texte}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Animate bars
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.module-bar-fill').forEach(el => {
+      el.style.width = el.dataset.width + '%';
+    });
+  });
+
+  // ── Plan
+  document.getElementById('plan-box').innerHTML = `
+    <div class="plan-title">// PLAN D'ENTRAÎNEMENT — CETTE SEMAINE</div>
+    <div class="plan-items">
+      ${(r.plan_semaine || []).map((item, i) => `
+        <div class="plan-item">
+          <span class="plan-num">0${i+1}</span>
+          <span class="plan-text">${item}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ── PARTICLES & CURSOR (original code) ─────────────────────────
+const dot = document.getElementById('dot');
+const ring = document.getElementById('ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  dot.style.transform = `translate(${mx - 3}px, ${my - 3}px)`;
+});
+function animRing() {
+  rx += (mx - rx - 16) * 0.15;
+  ry += (my - ry - 16) * 0.15;
+  ring.style.transform = `translate(${rx}px, ${ry}px)`;
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+const particles = Array.from({length:50}, () => ({
+  x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+  vx: (Math.random()-.5)*.3, vy: (Math.random()-.5)*.3,
+  size: Math.random()*1.5+.3, alpha: Math.random()*.4+.05
+}));
+function drawParticles() {
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(0,245,255,${p.alpha})`; ctx.fill();
+    particles.forEach(q => {
+      const dx = p.x-q.x, dy = p.y-q.y, d = Math.sqrt(dx*dx+dy*dy);
+      if (d < 120) { ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.strokeStyle = `rgba(0,245,255,${.05*(1-d/120)})`; ctx.lineWidth=.5; ctx.stroke(); }
+    });
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+const reveals = document.querySelectorAll('.reveal');
+new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, {threshold:.15}).observe ? document.querySelectorAll('.reveal').forEach(el => {
+  new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } }); }, {threshold:.15}).observe(el);
+}) : null;
+
+// Init
+refreshUI();
+</script>
+</body>
+</html>
